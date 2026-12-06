@@ -27,7 +27,12 @@ export default {
   async execute(message, client) {
     try {
       if (message.author.bot || !message.guild) return;
-
+if (message.content.trim().toLowerCase() === "ak ok") {
+    await message.reply({
+        files: ["https://i.imgur.com/jmWRXyB.png"]
+    });
+    return;
+}
       logger.debug(`Message received from ${message.author.tag}: ${message.content}`);
 
       const countingProcessed = await handleCountingGame(message, client);
