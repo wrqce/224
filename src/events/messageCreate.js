@@ -51,7 +51,6 @@ export default {
           }
 
           await target.voice.setChannel(caller.voice.channel);
-
           return message.reply(`Successfully moved ${target.user.username}!`);
         } catch (error) {
           logger.error('Error executing aji command:', error);
@@ -82,10 +81,8 @@ export default {
             return message.reply('Voice channel "reject" was not found!');
           }
 
-          // Move the member to reject first
           await target.voice.setChannel(rejectChannel);
 
-          // Prevent the member from connecting to other voice channels
           const voiceChannels = message.guild.channels.cache.filter(
             channel =>
               (channel.type === 2 || channel.type === 13) &&
@@ -98,7 +95,6 @@ export default {
             });
           }
 
-          // Remove a direct Connect deny from reject itself
           await rejectChannel.permissionOverwrites.edit(target.id, {
             Connect: null,
           });
@@ -138,9 +134,18 @@ export default {
         }
       }
 
-      if (message.content.trim().toLowerCase() === "ah ok") {
+      // AHMED COMMAND
+      if (message.content.trim().toLowerCase() === 'ahmed') {
+        await message.channel.send({
+          files: ['https://i.imgur.com/POauN35.png']
+        });
+        return;
+      }
+
+      // AH OK COMMAND
+      if (message.content.trim().toLowerCase() === 'ah ok') {
         await message.reply({
-          files: ["https://i.imgur.com/jmWRXyB.png"]
+          files: ['https://i.imgur.com/jmWRXyB.png']
         });
         return;
       }
@@ -148,13 +153,11 @@ export default {
       logger.debug(`Message received from ${message.author.tag}: ${message.content}`);
 
       const countingProcessed = await handleCountingGame(message, client);
-      if (countingProcessed) {
-        return;
-      }
+      if (countingProcessed) return;
 
       await handlePrefixCommand(message, client);
-
       await handleLeveling(message, client);
+
     } catch (error) {
       logger.error('Error in messageCreate event:', error);
     }
@@ -167,9 +170,7 @@ async function handlePrefixCommand(message, client) {
     const prefix = guildConfig?.prefix || getCommandPrefix();
     const parsed = parsePrefixCommand(message.content, prefix);
 
-    if (!parsed) {
-      return;
-    }
+    if (!parsed) return;
 
     let { commandName, args } = parsed;
     const musicPrefixShortcut = commandName.toLowerCase();
@@ -316,19 +317,12 @@ async function handleLeveling(message, client) {
       MESSAGE_XP_RATE_LIMIT_WINDOW_MS
     );
 
-    if (!canProcess) {
-      return;
-    }
+    if (!canProcess) return;
 
     const levelingConfig = await getLevelingConfig(client, message.guild.id);
 
-    if (!levelingConfig?.enabled) {
-      return;
-    }
-
-    if (levelingConfig.ignoredChannels?.includes(message.channel.id)) {
-      return;
-    }
+    if (!levelingConfig?.enabled) return;
+    if (levelingConfig.ignoredChannels?.includes(message.channel.id)) return;
 
     if (levelingConfig.ignoredRoles?.length > 0) {
       const member = await message.guild.members.fetch(message.author.id).catch(() => null);
@@ -338,13 +332,8 @@ async function handleLeveling(message, client) {
       }
     }
 
-    if (levelingConfig.blacklistedUsers?.includes(message.author.id)) {
-      return;
-    }
-
-    if (!message.content || message.content.trim().length === 0) {
-      return;
-    }
+    if (levelingConfig.blacklistedUsers?.includes(message.author.id)) return;
+    if (!message.content || message.content.trim().length === 0) return;
 
     const userData = await getUserLevelData(client, message.guild.id, message.author.id);
 
@@ -352,9 +341,7 @@ async function handleLeveling(message, client) {
     const now = Date.now();
     const timeSinceLastMessage = now - (userData.lastMessage || 0);
 
-    if (timeSinceLastMessage < cooldownTime * 1000) {
-      return;
-    }
+    if (timeSinceLastMessage < cooldownTime * 1000) return;
 
     const minXP = levelingConfig.xpRange?.min || levelingConfig.xpPerMessage?.min || 15;
     const maxXP = levelingConfig.xpRange?.max || levelingConfig.xpPerMessage?.max || 25;
