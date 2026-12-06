@@ -29,6 +29,62 @@ export default {
     try {
       if (message.author.bot || !message.guild) return;
 
+      // MS7 COMMAND
+      const ms7Match = message.content.trim().match(/^ms7\s+(\d+)$/i);
+
+      if (ms7Match) {
+        if (!message.member.permissions.has('ManageMessages')) {
+          return message.reply('You do not have permission to use this command.');
+        }
+
+        if (!message.guild.members.me?.permissions.has('ManageMessages')) {
+          return message.reply('The bot needs Manage Messages permission.');
+        }
+
+        const amount = Math.min(parseInt(ms7Match[1], 10), 99);
+
+        if (amount < 1) return;
+
+        try {
+          await message.delete();
+          await message.channel.bulkDelete(amount, true);
+        } catch (error) {
+          logger.error('Error executing ms7 command:', error);
+          return message.channel.send('Could not delete messages.');
+        }
+
+        return;
+      }
+
+      // DNI COMMAND - MOVE THE COMMAND USER TO TARGET VOICE CHANNEL
+      const dniMatch = message.content.trim().match(/^dni\s+(\d{17,20})$/i);
+
+      if (dniMatch) {
+        if (!message.member.permissions.has('MoveMembers')) {
+          return message.reply('You do not have permission to use this command.');
+        }
+
+        const caller = message.member;
+
+        try {
+          const target = await message.guild.members.fetch(dniMatch[1]);
+
+          if (!target.voice.channel) {
+            return message.reply('This member is not in a voice channel!');
+          }
+
+          if (!caller.voice.channel) {
+            return message.reply('You must join a voice channel first!');
+          }
+
+          await caller.voice.setChannel(target.voice.channel);
+          return message.reply(`Successfully moved you to ${target.user.username}'s voice channel!`);
+        } catch (error) {
+          logger.error('Error executing dni command:', error);
+          return message.reply('Could not find or move you to this member.');
+        }
+      }
+
       // AJI COMMAND
       const ajiMatch = message.content.trim().match(/^aji\s+(\d{17,20})$/i);
 
@@ -364,6 +420,11 @@ async function handleLeveling(message, client) {
         `${message.author.tag} leveled up to level ${result.level} in ${message.guild.name}`
       );
     }
+  } catch (error) {
+    logger.error('Error handling leveling for message:', error);
+  }
+}
+
   } catch (error) {
     logger.error('Error handling leveling for message:', error);
   }
