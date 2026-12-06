@@ -27,7 +27,7 @@ export default {
   async execute(message, client) {
     try {
       if (message.author.bot || !message.guild) return;
-if (message.content.trim().toLowerCase() === "ak ok") {
+if (message.content.trim().toLowerCase() === "ah ok") {
     await message.reply({
         files: ["https://i.imgur.com/jmWRXyB.png"]
     });
