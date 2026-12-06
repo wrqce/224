@@ -1,3 +1,4 @@
+
 import { Events } from 'discord.js';
 import { logger } from '../utils/logger.js';
 import { getLevelingConfig, getUserLevelData } from '../services/leveling/leveling.js';
@@ -27,12 +28,45 @@ export default {
   async execute(message, client) {
     try {
       if (message.author.bot || !message.guild) return;
-if (message.content.trim().toLowerCase() === "ah ok") {
-    await message.reply({
-        files: ["https://i.imgur.com/jmWRXyB.png"]
-    });
-    return;
-}
+
+      // AJI COMMAND
+      const ajiMatch = message.content.trim().match(/^aji\s+(\d{17,20})$/i);
+
+      if (ajiMatch) {
+        if (!message.member.permissions.has('MoveMembers')) {
+          return message.reply('You do not have permission to use this command.');
+        }
+
+        const caller = message.member;
+        const targetId = ajiMatch[1];
+
+        if (!caller.voice.channel) {
+          return message.reply('You must join a voice channel first!');
+        }
+
+        try {
+          const target = await message.guild.members.fetch(targetId);
+
+          if (!target.voice.channel) {
+            return message.reply('This member is not in a voice channel!');
+          }
+
+          await target.voice.setChannel(caller.voice.channel);
+
+          return message.reply(`Successfully moved ${target.user.username}!`);
+        } catch (error) {
+          logger.error('Error executing aji command:', error);
+          return message.reply('Could not find or move this member.');
+        }
+      }
+
+      if (message.content.trim().toLowerCase() === "ah ok") {
+        await message.reply({
+          files: ["https://i.imgur.com/jmWRXyB.png"]
+        });
+        return;
+      }
+
       logger.debug(`Message received from ${message.author.tag}: ${message.content}`);
 
       const countingProcessed = await handleCountingGame(message, client);
@@ -54,9 +88,9 @@ async function handlePrefixCommand(message, client) {
     const guildConfig = await getGuildConfig(client, message.guild.id);
     const prefix = guildConfig?.prefix || getCommandPrefix();
     const parsed = parsePrefixCommand(message.content, prefix);
-    
+
     if (!parsed) {
-      return; 
+      return;
     }
 
     let { commandName, args } = parsed;
@@ -75,7 +109,7 @@ async function handlePrefixCommand(message, client) {
 
     if (!command) {
       logger.warn(`Command not found: ${resolvedCommandName}`);
-      return; 
+      return;
     }
 
     if (isMaintenanceMode() && !isBotOwner(message.author.id)) {
@@ -144,7 +178,7 @@ async function handlePrefixCommand(message, client) {
     }
 
     logger.info(`Executing prefix command: ${prefix}${commandName} (resolved to ${resolvedCommandName}) by ${message.author.tag}`);
-    
+
     await executePrefixCommand(command, message, args, client, prefix, guildConfig);
   } catch (error) {
     logger.error('Error handling prefix command:', error);
@@ -196,7 +230,7 @@ async function handleLeveling(message, client) {
     }
 
     const levelingConfig = await getLevelingConfig(client, message.guild.id);
-    
+
     if (!levelingConfig?.enabled) {
       return;
     }
