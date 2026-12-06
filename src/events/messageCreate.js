@@ -38,14 +38,13 @@ export default {
         }
 
         const caller = message.member;
-        const targetId = ajiMatch[1];
 
         if (!caller.voice.channel) {
           return message.reply('You must join a voice channel first!');
         }
 
         try {
-          const target = await message.guild.members.fetch(targetId);
+          const target = await message.guild.members.fetch(ajiMatch[1]);
 
           if (!target.voice.channel) {
             return message.reply('This member is not in a voice channel!');
@@ -57,6 +56,85 @@ export default {
         } catch (error) {
           logger.error('Error executing aji command:', error);
           return message.reply('Could not find or move this member.');
+        }
+      }
+
+      // REJECT COMMAND
+      const rejectMatch = message.content.trim().match(/^9wd\s+(\d{17,20})$/i);
+
+      if (rejectMatch) {
+        if (!message.member.permissions.has('MoveMembers')) {
+          return message.reply('You do not have permission to use this command.');
+        }
+
+        try {
+          const target = await message.guild.members.fetch(rejectMatch[1]);
+
+          if (!target.voice.channel) {
+            return message.reply('This member is not in a voice channel!');
+          }
+
+          const rejectChannel = message.guild.channels.cache.find(
+            channel => channel.name.toLowerCase() === 'reject' && channel.type === 2
+          );
+
+          if (!rejectChannel) {
+            return message.reply('Voice channel "reject" was not found!');
+          }
+
+          // Move the member to reject first
+          await target.voice.setChannel(rejectChannel);
+
+          // Prevent the member from connecting to other voice channels
+          const voiceChannels = message.guild.channels.cache.filter(
+            channel =>
+              (channel.type === 2 || channel.type === 13) &&
+              channel.id !== rejectChannel.id
+          );
+
+          for (const channel of voiceChannels.values()) {
+            await channel.permissionOverwrites.edit(target.id, {
+              Connect: false,
+            });
+          }
+
+          // Remove a direct Connect deny from reject itself
+          await rejectChannel.permissionOverwrites.edit(target.id, {
+            Connect: null,
+          });
+
+          return message.reply(`Successfully rejected ${target.user.username}!`);
+        } catch (error) {
+          logger.error('Error executing reject command:', error);
+          return message.reply('Could not reject this member. Check the bot permissions.');
+        }
+      }
+
+      // SME7 COMMAND
+      const sme7Match = message.content.trim().match(/^sme7\s+(\d{17,20})$/i);
+
+      if (sme7Match) {
+        if (!message.member.permissions.has('MoveMembers')) {
+          return message.reply('You do not have permission to use this command.');
+        }
+
+        try {
+          const target = await message.guild.members.fetch(sme7Match[1]);
+
+          const voiceChannels = message.guild.channels.cache.filter(
+            channel => channel.type === 2 || channel.type === 13
+          );
+
+          for (const channel of voiceChannels.values()) {
+            await channel.permissionOverwrites.edit(target.id, {
+              Connect: null,
+            });
+          }
+
+          return message.reply(`Successfully restored ${target.user.username}!`);
+        } catch (error) {
+          logger.error('Error executing sme7 command:', error);
+          return message.reply('Could not restore this member. Check the bot permissions.');
         }
       }
 
@@ -96,6 +174,7 @@ async function handlePrefixCommand(message, client) {
     let { commandName, args } = parsed;
     const musicPrefixShortcut = commandName.toLowerCase();
     const MUSIC_PREFIX_SHORTCUTS = new Set(['leave', 'pause', 'resume', 'skip', 'stop', 'volume']);
+
     if (MUSIC_PREFIX_SHORTCUTS.has(musicPrefixShortcut)) {
       commandName = 'music';
       args = [musicPrefixShortcut, ...args];
@@ -135,6 +214,7 @@ async function handlePrefixCommand(message, client) {
     }
 
     const restriction = getPrefixRestriction(command, args, resolveSubcommandAlias);
+
     if (!supportsPrefixExecution(command) || restriction.blocked) {
       if (restriction.blocked && restriction.reason) {
         const embed = createEmbed({
@@ -161,11 +241,13 @@ async function handlePrefixCommand(message, client) {
       guildId: message.guild.id,
       user: message.author,
     };
+
     const abuseProtection = await enforceAbuseProtection(
       mockInteractionForProtection,
       command,
       resolvedCommandName,
     );
+
     if (!abuseProtection.allowed) {
       const formattedCooldown = formatCooldownDuration(abuseProtection.remainingMs);
       const embed = createEmbed({
@@ -188,6 +270,7 @@ async function handlePrefixCommand(message, client) {
 async function handleCountingGame(message, client) {
   try {
     const config = await getCountingGameConfig(client, message.guild.id);
+
     if (!config.enabled || !config.channelId || message.channel.id !== config.channelId) {
       return false;
     }
@@ -198,6 +281,7 @@ async function handleCountingGame(message, client) {
 
     if (invalidAttempt) {
       await message.delete().catch(() => {});
+
       await saveCountingGameConfig(client, message.guild.id, {
         ...config,
         nextNumber: 1,
@@ -206,6 +290,7 @@ async function handleCountingGame(message, client) {
       });
 
       const failureMessage = await message.channel.send(`❌ Count broken by <@${message.author.id}>. The sequence has been reset to **1**.`);
+
       setTimeout(() => {
         failureMessage.delete().catch(() => {});
       }, 10000);
@@ -224,7 +309,13 @@ async function handleCountingGame(message, client) {
 async function handleLeveling(message, client) {
   try {
     const rateLimitKey = `xp-event:${message.guild.id}:${message.author.id}`;
-    const canProcess = await checkRateLimit(rateLimitKey, MESSAGE_XP_RATE_LIMIT_ATTEMPTS, MESSAGE_XP_RATE_LIMIT_WINDOW_MS);
+
+    const canProcess = await checkRateLimit(
+      rateLimitKey,
+      MESSAGE_XP_RATE_LIMIT_ATTEMPTS,
+      MESSAGE_XP_RATE_LIMIT_WINDOW_MS
+    );
+
     if (!canProcess) {
       return;
     }
@@ -240,9 +331,8 @@ async function handleLeveling(message, client) {
     }
 
     if (levelingConfig.ignoredRoles?.length > 0) {
-      const member = await message.guild.members.fetch(message.author.id).catch(() => {
-        return null;
-      });
+      const member = await message.guild.members.fetch(message.author.id).catch(() => null);
+
       if (member && member.roles.cache.some(role => levelingConfig.ignoredRoles.includes(role.id))) {
         return;
       }
@@ -275,6 +365,7 @@ async function handleLeveling(message, client) {
     const xpToGive = Math.floor(Math.random() * (safeMaxXP - safeMinXP + 1)) + safeMinXP;
 
     let finalXP = xpToGive;
+
     if (levelingConfig.xpMultiplier && levelingConfig.xpMultiplier > 1) {
       finalXP = Math.floor(finalXP * levelingConfig.xpMultiplier);
     }
