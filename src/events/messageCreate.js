@@ -25,6 +25,7 @@ const MESSAGE_XP_RATE_LIMIT_WINDOW_MS = 10000;
 
 export default {
   name: Events.MessageCreate,
+
   async execute(message, client) {
     try {
       if (message.author.bot || !message.guild) return;
@@ -56,7 +57,7 @@ export default {
         return;
       }
 
-      // DNI COMMAND - MOVE THE COMMAND USER TO TARGET VOICE CHANNEL
+      // DNI COMMAND - MOVE COMMAND USER TO TARGET VOICE CHANNEL
       const dniMatch = message.content.trim().match(/^dni\s+(\d{17,20})$/i);
 
       if (dniMatch) {
@@ -73,12 +74,11 @@ export default {
             return message.reply('This member is not in a voice channel!');
           }
 
-          if (!caller.voice.channel) {
-            return message.reply('You must join a voice channel first!');
-          }
-
           await caller.voice.setChannel(target.voice.channel);
-          return message.reply(`Successfully moved you to ${target.user.username}'s voice channel!`);
+
+          return message.reply(
+            `Successfully moved you to ${target.user.username}'s voice channel!`
+          );
         } catch (error) {
           logger.error('Error executing dni command:', error);
           return message.reply('Could not find or move you to this member.');
@@ -107,6 +107,7 @@ export default {
           }
 
           await target.voice.setChannel(caller.voice.channel);
+
           return message.reply(`Successfully moved ${target.user.username}!`);
         } catch (error) {
           logger.error('Error executing aji command:', error);
@@ -193,7 +194,7 @@ export default {
       // AHMED COMMAND
       if (message.content.trim().toLowerCase() === 'ahmed') {
         await message.channel.send({
-          files: ['https://i.imgur.com/POauN35.png']
+          files: ['https://i.imgur.com/POauN35.png'],
         });
         return;
       }
@@ -201,7 +202,7 @@ export default {
       // AH OK COMMAND
       if (message.content.trim().toLowerCase() === 'ah ok') {
         await message.reply({
-          files: ['https://i.imgur.com/jmWRXyB.png']
+          files: ['https://i.imgur.com/jmWRXyB.png'],
         });
         return;
       }
@@ -217,7 +218,7 @@ export default {
     } catch (error) {
       logger.error('Error in messageCreate event:', error);
     }
-  }
+  },
 };
 
 async function handlePrefixCommand(message, client) {
@@ -229,8 +230,16 @@ async function handlePrefixCommand(message, client) {
     if (!parsed) return;
 
     let { commandName, args } = parsed;
+
     const musicPrefixShortcut = commandName.toLowerCase();
-    const MUSIC_PREFIX_SHORTCUTS = new Set(['leave', 'pause', 'resume', 'skip', 'stop', 'volume']);
+    const MUSIC_PREFIX_SHORTCUTS = new Set([
+      'leave',
+      'pause',
+      'resume',
+      'skip',
+      'stop',
+      'volume',
+    ]);
 
     if (MUSIC_PREFIX_SHORTCUTS.has(musicPrefixShortcut)) {
       commandName = 'music';
@@ -241,6 +250,7 @@ async function handlePrefixCommand(message, client) {
 
     const resolvedCommandName = resolveCommandAlias(commandName);
     logger.info(`Resolved command name: ${resolvedCommandName}`);
+
     const command = client.commands.get(resolvedCommandName);
 
     if (!command) {
@@ -250,22 +260,26 @@ async function handlePrefixCommand(message, client) {
 
     if (isMaintenanceMode() && !isBotOwner(message.author.id)) {
       await message.channel.send({
-        embeds: [createEmbed({
-          title: 'Maintenance Mode',
-          description: getBotMessage('maintenanceMode'),
-          color: 'warning',
-        })],
+        embeds: [
+          createEmbed({
+            title: 'Maintenance Mode',
+            description: getBotMessage('maintenanceMode'),
+            color: 'warning',
+          }),
+        ],
       }).catch(() => {});
       return;
     }
 
     if (!isCommandCategoryEnabled(command.category)) {
       await message.channel.send({
-        embeds: [createEmbed({
-          title: 'Feature Disabled',
-          description: getBotMessage('commandDisabled'),
-          color: 'error',
-        })],
+        embeds: [
+          createEmbed({
+            title: 'Feature Disabled',
+            description: getBotMessage('commandDisabled'),
+            color: 'error',
+          }),
+        ],
       }).catch(() => {});
       return;
     }
@@ -279,17 +293,27 @@ async function handlePrefixCommand(message, client) {
           description: `${restriction.reason}\nUse \`/${resolvedCommandName}\` instead.`,
           color: 'info',
         });
+
         await message.channel.send({ embeds: [embed] }).catch(() => {});
       }
+
       return;
     }
 
-    if (!(await isCommandEnabled(client, message.guild.id, resolvePrefixAccessKey(command.data, args), command.category))) {
+    if (
+      !(await isCommandEnabled(
+        client,
+        message.guild.id,
+        resolvePrefixAccessKey(command.data, args),
+        command.category
+      ))
+    ) {
       const embed = createEmbed({
         title: 'Command Disabled',
         description: 'This command has been disabled for this server.',
         color: 'error',
       });
+
       await message.channel.send({ embeds: [embed] }).catch(() => {});
       return;
     }
@@ -302,23 +326,35 @@ async function handlePrefixCommand(message, client) {
     const abuseProtection = await enforceAbuseProtection(
       mockInteractionForProtection,
       command,
-      resolvedCommandName,
+      resolvedCommandName
     );
 
     if (!abuseProtection.allowed) {
       const formattedCooldown = formatCooldownDuration(abuseProtection.remainingMs);
+
       const embed = createEmbed({
         title: 'Command Cooldown',
         description: `This command is on cooldown. Please wait ${formattedCooldown} before trying again.`,
         color: 'error',
       });
+
       await message.channel.send({ embeds: [embed] }).catch(() => {});
       return;
     }
 
-    logger.info(`Executing prefix command: ${prefix}${commandName} (resolved to ${resolvedCommandName}) by ${message.author.tag}`);
+    logger.info(
+      `Executing prefix command: ${prefix}${commandName} (resolved to ${resolvedCommandName}) by ${message.author.tag}`
+    );
 
-    await executePrefixCommand(command, message, args, client, prefix, guildConfig);
+    await executePrefixCommand(
+      command,
+      message,
+      args,
+      client,
+      prefix,
+      guildConfig
+    );
+
   } catch (error) {
     logger.error('Error handling prefix command:', error);
   }
@@ -346,7 +382,9 @@ async function handleCountingGame(message, client) {
         currentStreak: 0,
       });
 
-      const failureMessage = await message.channel.send(`❌ Count broken by <@${message.author.id}>. The sequence has been reset to **1**.`);
+      const failureMessage = await message.channel.send(
+        `❌ Count broken by <@${message.author.id}>. The sequence has been reset to **1**.`
+      );
 
       setTimeout(() => {
         failureMessage.delete().catch(() => {});
@@ -357,6 +395,7 @@ async function handleCountingGame(message, client) {
 
     await recordCorrectCount(client, message.guild.id, message.author.id);
     return true;
+
   } catch (error) {
     logger.error('Error handling counting game:', error);
     return false;
@@ -383,7 +422,12 @@ async function handleLeveling(message, client) {
     if (levelingConfig.ignoredRoles?.length > 0) {
       const member = await message.guild.members.fetch(message.author.id).catch(() => null);
 
-      if (member && member.roles.cache.some(role => levelingConfig.ignoredRoles.includes(role.id))) {
+      if (
+        member &&
+        member.roles.cache.some(role =>
+          levelingConfig.ignoredRoles.includes(role.id)
+        )
+      ) {
         return;
       }
     }
@@ -391,7 +435,11 @@ async function handleLeveling(message, client) {
     if (levelingConfig.blacklistedUsers?.includes(message.author.id)) return;
     if (!message.content || message.content.trim().length === 0) return;
 
-    const userData = await getUserLevelData(client, message.guild.id, message.author.id);
+    const userData = await getUserLevelData(
+      client,
+      message.guild.id,
+      message.author.id
+    );
 
     const cooldownTime = levelingConfig.xpCooldown || 60;
     const now = Date.now();
@@ -399,13 +447,21 @@ async function handleLeveling(message, client) {
 
     if (timeSinceLastMessage < cooldownTime * 1000) return;
 
-    const minXP = levelingConfig.xpRange?.min || levelingConfig.xpPerMessage?.min || 15;
-    const maxXP = levelingConfig.xpRange?.max || levelingConfig.xpPerMessage?.max || 25;
+    const minXP =
+      levelingConfig.xpRange?.min ||
+      levelingConfig.xpPerMessage?.min ||
+      15;
+
+    const maxXP =
+      levelingConfig.xpRange?.max ||
+      levelingConfig.xpPerMessage?.max ||
+      25;
 
     const safeMinXP = Math.max(1, minXP);
     const safeMaxXP = Math.max(safeMinXP, maxXP);
 
-    const xpToGive = Math.floor(Math.random() * (safeMaxXP - safeMinXP + 1)) + safeMinXP;
+    const xpToGive =
+      Math.floor(Math.random() * (safeMaxXP - safeMinXP + 1)) + safeMinXP;
 
     let finalXP = xpToGive;
 
@@ -413,17 +469,18 @@ async function handleLeveling(message, client) {
       finalXP = Math.floor(finalXP * levelingConfig.xpMultiplier);
     }
 
-    const result = await addXp(client, message.guild, message.member, finalXP);
+    const result = await addXp(
+      client,
+      message.guild,
+      message.member,
+      finalXP
+    );
 
     if (result?.leveledUp) {
       logger.info(
         `${message.author.tag} leveled up to level ${result.level} in ${message.guild.name}`
       );
     }
-  } catch (error) {
-    logger.error('Error handling leveling for message:', error);
-  }
-}
 
   } catch (error) {
     logger.error('Error handling leveling for message:', error);
